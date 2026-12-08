@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MyExpenses" />
+  <title>MyExpenses</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #e2e2e7;
+      --accent: #1d4ed8;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .nw-pill { font-size: 13px; font-weight: 600; color: var(--accent); }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #ececef; color: var(--text); }
+    button.danger { background: var(--danger); }
+    button.small { padding: 6px 10px; font-size: 13px; width: auto; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .amt-neg { color: var(--danger); font-weight: 600; }
+    .amt-pos { color: var(--ok); font-weight: 600; }
+    .networth-big { font-size: 26px; font-weight: 700; margin: 4px 0; }
+    nav.bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 20;
+    }
+    nav.bottom button {
+      background: none;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 12px 6px;
+      font-size: 13px;
+    }
+    nav.bottom button.active { color: var(--accent); font-weight: 700; }
+    .hidden { display: none; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MyExpenses</h1>
+    <div id="headerNw" class="nw-pill">Net Worth: $0.00</div>
+  </header>
+
+  <main>
+    <!-- TAB 1: LEDGER -->
+    <section id="tab-ledger">
+      <div class="card">
+        <form id="quickForm">
+          <div class="grid-2">
+            <div>
+              <label for="amount">Amount ($)</label>
+              <input id="amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00" required />
+            </div>
+            <div>
+              <label for="entryType">Type</label>
+              <select id="entryType">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="category">Category</label>
+              <input id="category" type="text" list="catList" placeholder="Groceries, Transit, Dining..." />
+              <datalist id="catList">
+                <option value="Groceries"></option>
+                <option value="Transit"></option>
+                <option value="Dining"></option>
+                <option value="Housing"></option>
+                <option value="Utilities"></option>
+                <option value="Health"></option>
+                <option value="Income"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="account">Account</label>
+              <select id="account"></select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="date">Date</label>
+              <input id="date" type="date" required />
+            </div>
+            <div>
+              <label for="note">Note</label>
+              <input id="note" type="text" placeholder="Optional note" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit">Add Entry</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="row" style="padding-top:0;">
+          <strong>Entries (<span id="entryCount">0</span>)</strong>
+          <span id="ledgerTotal" class="muted"></span>
+        </div>
+        <div id="entriesList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ACCOUNTS & NET WORTH -->
+    <section id="tab-accounts" class="hidden">
+      <div class="card">
+        <div class="muted">Net Worth (Assets − Liabilities)</div>
+        <div id="netWorthVal" class="networth-big">$0.00</div>
+        <div class="grid-3 muted" style="margin-top:8px;">
+          <div>Assets: <strong id="assetsVal">$0.00</strong></div>
+          <div>Liabilities: <strong id="liabVal">$0.00</strong></div>
+          <div>Accounts: <strong id="acctCount">0</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Accounts</strong>
+        <div id="accountsList" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <strong>Add Account</strong>
+        <form id="acctForm" style="margin-top:8px;">
+          <div class="grid-2">
+            <div>
+              <label for="acctName">Account Name</label>
+              <input id="acctName" type="text" placeholder="Chequing, Credit Card..." required />
+            </div>
+            <div>
+              <label for="acctKind">Type</label>
+              <select id="acctKind">
+                <option value="asset">Asset (Bank / Cash / Investment)</option>
+                <option value="liability">Liability (Credit Card / Loan)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="acctStart">Starting Balance ($)</label>
+            <input id="acctStart" type="number" step="0.01" inputmode="decimal" value="0.00" required />
+          </div>
+          <div style="margin-top:10px;">
+            <button type="submit">Save Account</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXPORT & SETUP -->
+    <section id="tab-export" class="hidden">
+      <div class="card">
+        <strong>Export Sorted CSV</strong>
+        <p class="muted">Downloads rows sorted by Year and Month for Excel.</p>
+        <button id="exportCsvBtn">Download Sorted CSV</button>
+      </div>
+
+      <div class="card">
+        <strong>Import CSV</strong>
+        <p class="muted">Import rows from your existing MyExpenses CSV export.</p>
+        <input id="importCsvInput" type="file" accept=".csv,text/csv" />
+        <div id="importStatus" class="muted" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button data-tab="ledger" class="active">Ledger</button>
+    <button data-tab="accounts">Accounts</button>
+    <button data-tab="export">Export & Setup</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "myexpenses_pwa_v1";
+    const defaultData = {
+      accounts: [
+        { id: "a1", name: "Chequing", kind: "asset", balance: 0 },
+        { id: "a2", name: "Credit Card", kind: "liability", balance: 0 }
+      ],
+      entries: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return {
+          accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : structuredClone(defaultData.accounts),
+          entries: Array.isArray(parsed.entries) ? parsed.entries : []
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmtMoney(n) {
+      const num = Number(n) || 0;
+      const sign = num < 0 ? "-" : "";
+      return `${sign}$${Math.abs(num).toFixed(2)}`;
+    }
+
+    function computeAccountBalance(acct) {
+      let bal = Number(acct.openingBalance ?? acct.balance ?? 0);
+      for (const e of state.entries) {
+        if (e.accountId === acct.id) {
+          bal += e.type === "income" ? Number(e.amount) : -Number(e.amount);
+        }
+      }
+      return bal;
+    }
+
+    function computeNetWorth() {
+      let assets = 0;
+      let liabilities = 0;
+      for (const a of state.accounts) {
+        const bal = computeAccountBalance(a);
+        if (a.kind === "liability") {
+          liabilities += Math.abs(bal);
+        } else {
+          assets += bal;
+        }
+      }
+      return { assets, liabilities, netWorth: assets - liabilities };
+    }
+
+    function renderAll() {
+      const { assets, liabilities, netWorth } = computeNetWorth();
+      document.getElementById("headerNw").textContent = `Net Worth: ${fmtMoney(netWorth)}`;
+      document.getElementById("netWorthVal").textContent = fmtMoney(netWorth);
+      document.getElementById("assetsVal").textContent = fmtMoney(assets);
+      document.getElementById("liabVal").textContent = fmtMoney(liabilities);
+      document.getElementById("acctCount").textContent = String(state.accounts.length);
+
+      // Account dropdown in quick-add
+      const acctSel = document.getElementById("account");
+      const prevAcct = acctSel.value;
+      acctSel.innerHTML = state.accounts
+        .map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`)
+        .join("");
+      if (prevAcct && state.accounts.some(a => a.id === prevAcct)) {
+        acctSel.value = prevAcct;
+      }
+
+      // Accounts list
+      const acctList = document.getElementById("accountsList");
+      acctList.innerHTML = state.accounts.map(a => {
+        const bal = computeAccountBalance(a);
+        const cls = bal < 0 ? "amt-neg" : "amt-pos";
+        return `
+          <div class="row">
+            <div>
+              <div><strong>${escapeHtml(a.name)}</strong></div>
+              <div class="muted">${a.kind === "liability" ? "Liability" : "Asset"}</div>
+            </div>
+            <div class="${cls}">${fmtMoney(bal)}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Entries list (newest first)
+      const sortedEntries = [...state.entries].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      document.getElementById("entryCount").textContent = String(sortedEntries.length);
+      const entriesEl = document.getElementById("entriesList");
+      if (!sortedEntries.length) {
+        entriesEl.innerHTML = `<div class="muted" style="padding:12px 0;">No entries yet. Add your first expense above.</div>`;
+        return;
+      }
+      entriesEl.innerHTML = sortedEntries.map(e => {
+        const acct = state.accounts.find(a => a.id === e.accountId);
+        const isExp = e.type !== "income";
+        return `
+          <div class="row">
+            <div>
+              <div><strong>${escapeHtml(e.category || "Uncategorized")}</strong> <span class="muted">· ${escapeHtml(e.date || "")}</span></div>
+              <div class="muted">${escapeHtml(acct ? acct.name : "")}${e.note ? " · " + escapeHtml(e.note) : ""}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="${isExp ? "amt-neg" : "amt-pos"}">${isExp ? "-" : "+"}${fmtMoney(Math.abs(e.amount))}</span>
+              <button class="secondary small" onclick="deleteEntry('${e.id}')">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    window.deleteEntry = function(id) {
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+    };
+
+    document.getElementById("date").value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById("quickForm").addEventListener("submit", ev => {
+      ev.preventDefault();
+      const amt = Math.abs(parseFloat(document.getElementById("amount").value));
+      if (!amt) return;
+      state.entries.push({
+        id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+        amount: amt,
+        type: document.getElementById("entryType").value,
+        category: document.getElementById("category").value.trim() || "General",
+        accountId: document.getElementById("account").value,
+        date: document.getElementById("date").value,
+        note: document.getElementById("note").value.trim()
+      });
+      document.getElementById("amount").value = "";
+      document.getElementById("note").value = "";
+      document.getElementById("amount").focus();
+      saveState();
+    });
+
+    document.getElementById("acctForm").addEventListener("submit", ev => {
+      ev.preventDefault();
+      const name = document.getElementById("acctName").value.trim();
+      if (!name) return;
+      const start = parseFloat(document.getElementById("acctStart").value) || 0;
+      state.accounts.push({
+        id: "a_" + Date.now(),
+        name,
+        kind: document.getElementById("acctKind").value,
+        openingBalance: start
+      });
+      document.getElementById("acctName").value = "";
+      document.getElementById("acctStart").value = "0.00";
+      saveState();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [...state.entries].sort((a, b) => {
+        const da = a.date || "";
+        const db = b.date || "";
+        return da.localeCompare(db);
+      });
+      const lines = ["Year,Month,Date,Type,Category,Account,Amount,Note"];
+      for (const e of rows) {
+        const [y = "", m = ""] = (e.date || "").split("-");
+        const acct = state.accounts.find(a => a.id === e.accountId)?.name || "";
+        const signedAmt = e.type === "income" ? Math.abs(e.amount) : -Math.abs(e.amount);
+        const vals = [y, m, e.date || "", e.type || "expense", e.category || "", acct, signedAmt.toFixed(2), e.note || ""]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`);
+        lines.push(vals.join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "MyExpenses_Export.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importCsvInput").addEventListener("change", ev => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        let imported = 0;
+        for (let i = 0; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(",");
+          const clean = cols.map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+          if (i === 0 && clean[0]?.toLowerCase() === "year") continue;
+          const dateStr = clean[2] || (clean[0] && clean[1] ? `${clean[0]}-${clean[1].padStart(2, "0")}-01` : new Date().toISOString().slice(0, 10));
+          const rawAmt = parseFloat(clean[6] ?? clean[1] ?? "0");
+          if (!rawAmt) continue;
+          const acctName = clean[5] || state.accounts[0]?.name || "Chequing";
+          let acct = state.accounts.find(a => a.name.toLowerCase() === acctName.toLowerCase());
+          if (!acct) {
+            acct = { id: "a_" + Date.now() + "_" + imported, name: acctName, kind: "asset", openingBalance: 0 };
+            state.accounts.push(acct);
+          }
+          state.entries.push({
+            id: "imp_" + Date.now() + "_" + imported,
+            date: dateStr,
+            type: rawAmt > 0 && (clean[3]?.toLowerCase() === "income") ? "income" : "expense",
+            category: clean[4] || clean[0] || "Imported",
+            accountId: acct.id,
+            amount: Math.abs(rawAmt),
+            note: clean[7] || ""
+          });
+          imported++;
+        }
+        saveState();
+        document.getElementById("importStatus").textContent = `Imported ${imported} entries.`;
+      };
+      reader.readAsText(file);
+    });
+
+    // Bottom navigation
+    document.querySelectorAll("nav.bottom button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.bottom button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["ledger", "accounts", "export"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
+        });
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
