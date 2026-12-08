@@ -1,4 +1,4 @@
-const CACHE = 'myexpenses-shell-1.7.0';
+const CACHE = 'myexpenses-shell-1.8.0';
 const HOME = new URL('index.html', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async()=>{const response=await fetch(HOME,{cache:'reload'});if(!response.ok)throw Error('App unavailable');const cache=await caches.open(CACHE);await cache.put(HOME,response);await self.skipWaiting()})());
